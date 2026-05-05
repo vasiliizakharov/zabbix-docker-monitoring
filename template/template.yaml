@@ -1,0 +1,83 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 7df96b18c230490a9a0a9e2307226345
+      name: Templates/Containers
+  templates:
+    - uuid: a7f1e2c1d3b44f1ea001d3a0c0a8b001
+      template: 'Docker by Zabbix agent'
+      name: 'Docker by Zabbix agent'
+      description: |
+        Lightweight Docker template using the docker CLI.
+        Author: Vasilii Zakharov <vasiliiazakharov@gmail.com>
+      groups:
+        - name: Templates/Containers
+      macros:
+        - macro: '{$ZBX.DOCKER.RESTART.LIMIT}'
+          value: '3'
+          description: 'Per-container restart spike threshold (per 1h)'
+      items:
+        - uuid: b8f1e2c1d3b44f1ea001d3a0c0a8b101
+          name: 'Docker: containers running'
+          key: docker.containers.count.running
+          delay: 60s
+          value_type: UNSIGNED
+        - uuid: b8f1e2c1d3b44f1ea001d3a0c0a8b102
+          name: 'Docker: containers exited'
+          key: docker.containers.count.exited
+          delay: 60s
+          value_type: UNSIGNED
+        - uuid: b8f1e2c1d3b44f1ea001d3a0c0a8b103
+          name: 'Docker: containers paused'
+          key: docker.containers.count.paused
+          delay: 60s
+          value_type: UNSIGNED
+        - uuid: b8f1e2c1d3b44f1ea001d3a0c0a8b104
+          name: 'Docker: containers total'
+          key: docker.containers.count.total
+          delay: 60s
+          value_type: UNSIGNED
+        - uuid: b8f1e2c1d3b44f1ea001d3a0c0a8b105
+          name: 'Docker: images count'
+          key: docker.images.count
+          delay: 5m
+          value_type: UNSIGNED
+        - uuid: b8f1e2c1d3b44f1ea001d3a0c0a8b106
+          name: 'Docker: volumes count'
+          key: docker.volumes.count
+          delay: 5m
+          value_type: UNSIGNED
+      discovery_rules:
+        - uuid: e8f1e2c1d3b44f1ea001d3a0c0a8e001
+          name: 'Container discovery'
+          key: docker.containers.discovery
+          delay: 5m
+          item_prototypes:
+            - uuid: f8f1e2c1d3b44f1ea001d3a0c0a8f001
+              name: 'Container {#NAME}: state'
+              key: 'docker.container.state[{#NAME}]'
+              delay: 60s
+              value_type: CHAR
+            - uuid: f8f1e2c1d3b44f1ea001d3a0c0a8f002
+              name: 'Container {#NAME}: restarts'
+              key: 'docker.container.restarts[{#NAME}]'
+              delay: 5m
+              value_type: UNSIGNED
+            - uuid: f8f1e2c1d3b44f1ea001d3a0c0a8f003
+              name: 'Container {#NAME}: healthcheck'
+              key: 'docker.container.healthcheck.status[{#NAME}]'
+              delay: 60s
+              value_type: CHAR
+          trigger_prototypes:
+            - uuid: '08f1e2c1d3b44f1ea001d3a0c0a80f01'
+              expression: 'last(/Docker by Zabbix agent/docker.container.state[{#NAME}])="exited"'
+              name: 'Container {#NAME}: exited'
+              priority: AVERAGE
+            - uuid: '08f1e2c1d3b44f1ea001d3a0c0a80f02'
+              expression: 'last(/Docker by Zabbix agent/docker.container.healthcheck.status[{#NAME}])="unhealthy"'
+              name: 'Container {#NAME}: unhealthy'
+              priority: HIGH
+            - uuid: '08f1e2c1d3b44f1ea001d3a0c0a80f03'
+              expression: 'change(/Docker by Zabbix agent/docker.container.restarts[{#NAME}])>{$ZBX.DOCKER.RESTART.LIMIT}'
+              name: 'Container {#NAME}: restart spike'
+              priority: WARNING
